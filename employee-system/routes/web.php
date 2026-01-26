@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DirectoryController;
 use App\Http\Controllers\LeaveRequestController;
+use App\Http\Controllers\Admin\EmployeeManagementController; // New Line
 use App\Http\Controllers\MyInfoController;
 use App\Http\Controllers\OvertimeRequestController;
 use App\Http\Controllers\TestingController; // Your new controller
@@ -130,6 +131,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/emergency-contacts', [AdminEmergencyContactController::class, 'store'])->name('admin.emergency-contacts.store');
         Route::put('/emergency-contacts/{id}', [AdminEmergencyContactController::class, 'update'])->name('admin.emergency-contacts.update');
         Route::delete('/emergency-contacts/{id}', [AdminEmergencyContactController::class, 'destroy'])->name('admin.emergency-contacts.destroy');
+
+        // --- ADMIN EMPLOYEE MANAGEMENT ROUTES (NEW ADDITION)---
+        Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('admin.employees');
+        Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('admin.employees.store');
+        Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
+        Route::delete('/employees/{employee}', [EmployeeManagementController::class, 'destroy'])->name('admin.employees.destroy');
+        // ---------------------------
     });
     // ---------------------------
 });

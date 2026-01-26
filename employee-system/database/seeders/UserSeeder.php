@@ -32,6 +32,7 @@ class UserSeeder extends Seeder
                 'last_name' => 'User',
                 'personal_email' => 'admin@example.com',
                 'work_email' => 'admin@example.com',
+                'password' => Hash::make('password'),
             ]);
         }
     }

@@ -50,6 +50,7 @@ const route = (name, params = {}) => {
         'my-info.contact': '/my-info/contact',
         'my-info.password': '/my-info/password',
         'my-info.password.update': '/my-info/password',
+        'admin.employees': '/admin/employees', // Employee Management (for Admin)
         'leave-requests.index': '/leave-requests',
         'leave-requests.create': '/leave-requests/create',
         'leave-requests.store': '/leave-requests',
@@ -84,10 +85,26 @@ const route = (name, params = {}) => {
 
 // --- THE FIX IS HERE: Using route() helper for all internal links ---
 const navItems = computed(() => {
+    // DEBUG: Check user data and admin status
+    console.log(' ! DEBUG - Full page props:', page.props);
+    console.log(' ! DEBUG - Auth object:', page.props.auth);
+    console.log(' ! DEBUG - User object:', page.props.auth?.user);
+    console.log(' ! DEBUG - is_admin value:', page.props.auth?.user?.is_admin);
+    console.log(' ! DEBUG - is_admin type:', typeof page.props.auth?.user?.is_admin);
+    
     const items = [
         { name: 'Dashboard', icon: 'fas fa-home', href: route('dashboard'), exact: true }, 
         { name: 'My Info', icon: 'far fa-user-circle', href: route('my-info.index'), exact: false },
         { name: 'Directory', icon: 'fas fa-address-book', href: route('directory.index'), exact: true },
+        
+        // TESTING: Employee Management (showing for everyone temporarily)
+        { 
+            name: 'Employee Management', 
+            icon: 'fas fa-users-cog', 
+            href: route('admin.employees'), 
+            exact: false 
+        },
+        
         { 
             name: 'Leave Requests', 
             icon: 'fas fa-calendar-alt', 
@@ -144,7 +161,12 @@ const navItems = computed(() => {
             ]
         },
     ];
-        return items;
+    
+    // DEBUG: Log final items array
+    console.log('! DEBUG - Final nav items:', items);
+    console.log('! DEBUG - Nav items count:', items.length);
+    
+    return items;
 });
 
 const filteredNavItems = computed(() => {
