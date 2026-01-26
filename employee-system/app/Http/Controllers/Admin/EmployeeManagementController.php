@@ -18,6 +18,11 @@ class EmployeeManagementController extends Controller
         ]);
     }
 
+    //create Employee Function
+    public function create(){
+        return Inertia::render('Admin/CreateEmployee');
+    }
+
     public function store(Request $request)
     {
         // TODO: Implement employee creation

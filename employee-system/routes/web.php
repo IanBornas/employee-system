@@ -134,6 +134,12 @@ Route::middleware('auth')->group(function () {
 
         // --- ADMIN EMPLOYEE MANAGEMENT ROUTES (NEW ADDITION)---
         Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('admin.employees');
+        Route::get('/employees/create', [EmployeeManagementController::class, 'create'])->name('admin.employees.create');
+        Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('admin.employees.store');
+        Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
+        Route::delete('/employees/{employee}', [EmployeeManagementController::class, 'destroy'])->name('admin.employees.destroy');
+
+        Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('admin.employees');
         Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('admin.employees.store');
         Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
         Route::delete('/employees/{employee}', [EmployeeManagementController::class, 'destroy'])->name('admin.employees.destroy');
