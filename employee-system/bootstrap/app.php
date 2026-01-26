@@ -14,6 +14,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(
             append: [\App\Http\Middleware\HandleInertiaRequests::class],
         );
+        
+        // Register custom middleware aliases
+        // 'admin' middleware protects routes that require admin privileges
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\AdminMiddleware::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {})
     ->create();

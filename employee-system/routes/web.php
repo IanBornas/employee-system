@@ -125,25 +125,29 @@ Route::middleware('auth')->group(function () {
     });
     // ---------------------------
 
-    // --- ADMIN EMERGENCY CONTACTS MODULE ROUTES ---
-    Route::prefix('admin')->group(function () {
+    // --- ADMIN-ONLY ROUTES ---
+    // These routes are protected by the 'admin' middleware
+    // Only users with is_admin = true can access these routes
+    // Non-admin users will receive a 403 Forbidden error
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        
+        // Admin Emergency Contacts Management
         Route::get('/emergency-contacts', [AdminEmergencyContactController::class, 'index'])->name('admin.emergency-contacts.index');
         Route::post('/emergency-contacts', [AdminEmergencyContactController::class, 'store'])->name('admin.emergency-contacts.store');
         Route::put('/emergency-contacts/{id}', [AdminEmergencyContactController::class, 'update'])->name('admin.emergency-contacts.update');
         Route::delete('/emergency-contacts/{id}', [AdminEmergencyContactController::class, 'destroy'])->name('admin.emergency-contacts.destroy');
 
-        // --- ADMIN EMPLOYEE MANAGEMENT ROUTES (NEW ADDITION)---
+        // Admin Employee Management System
+        // View all employees
         Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('admin.employees');
+        // Show create employee form
         Route::get('/employees/create', [EmployeeManagementController::class, 'create'])->name('admin.employees.create');
+        // Create new employee
         Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('admin.employees.store');
+        // Update employee
         Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
+        // Delete employee
         Route::delete('/employees/{employee}', [EmployeeManagementController::class, 'destroy'])->name('admin.employees.destroy');
-
-        Route::get('/employees', [EmployeeManagementController::class, 'index'])->name('admin.employees');
-        Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('admin.employees.store');
-        Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
-        Route::delete('/employees/{employee}', [EmployeeManagementController::class, 'destroy'])->name('admin.employees.destroy');
-        // ---------------------------
     });
     // ---------------------------
 });

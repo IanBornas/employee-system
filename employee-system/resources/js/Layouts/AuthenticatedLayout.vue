@@ -85,25 +85,20 @@ const route = (name, params = {}) => {
 
 // --- THE FIX IS HERE: Using route() helper for all internal links ---
 const navItems = computed(() => {
-    // DEBUG: Check user data and admin status
-    console.log(' ! DEBUG - Full page props:', page.props);
-    console.log(' ! DEBUG - Auth object:', page.props.auth);
-    console.log(' ! DEBUG - User object:', page.props.auth?.user);
-    console.log(' ! DEBUG - is_admin value:', page.props.auth?.user?.is_admin);
-    console.log(' ! DEBUG - is_admin type:', typeof page.props.auth?.user?.is_admin);
-    
     const items = [
         { name: 'Dashboard', icon: 'fas fa-home', href: route('dashboard'), exact: true }, 
         { name: 'My Info', icon: 'far fa-user-circle', href: route('my-info.index'), exact: false },
         { name: 'Directory', icon: 'fas fa-address-book', href: route('directory.index'), exact: true },
         
-        // TESTING: Employee Management (showing for everyone temporarily)
-        { 
-            name: 'Employee Management', 
-            icon: 'fas fa-users-cog', 
-            href: route('admin.employees'), 
-            exact: false 
-        },
+        // Employee Management - Only visible to admin users
+        // This checks if the logged-in user has is_admin = true
+        // Non-admin users will not see this menu item at all
+        ...(page.props.auth?.user?.is_admin ? [{
+            name: 'Employee Management',
+            icon: 'fas fa-users-cog',
+            href: route('admin.employees'),
+            exact: false
+        }] : []),
         
         { 
             name: 'Leave Requests', 
@@ -161,10 +156,6 @@ const navItems = computed(() => {
             ]
         },
     ];
-    
-    // DEBUG: Log final items array
-    console.log('! DEBUG - Final nav items:', items);
-    console.log('! DEBUG - Nav items count:', items.length);
     
     return items;
 });

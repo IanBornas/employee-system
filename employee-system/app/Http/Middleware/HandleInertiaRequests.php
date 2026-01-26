@@ -23,7 +23,9 @@ class HandleInertiaRequests extends Middleware
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
                     'email' => $request->user()->email,
-                    'is_admin' => $request->user()->is_admin,
+                    // Share is_admin status with frontend (for showing/hiding admin menu items)
+                    // Cast to boolean to ensure consistent true/false values
+                    'is_admin' => (bool) $request->user()->is_admin,
                 ] : null,
             ],
         ];
