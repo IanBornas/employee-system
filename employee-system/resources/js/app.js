@@ -24,6 +24,7 @@ const route = (name, params = {}) => {
         'attendance.admin': '/attendance/admin',
         'admin.employees': '/admin/employees',
         'admin.employees.create': '/admin/employees/create',
+        'admin.employees.store': '/admin/employees',
         'admin.emergency-contacts.index': '/admin/emergency-contacts',
         'logout': '/logout',
         'login': '/login',
