@@ -150,14 +150,24 @@
             </div>
         </div>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    <DeleteConfirmationModal
+        :show="showDeleteModal"
+        :employee-name="employeeToDelete?.name"
+        :employee-position="employeeToDelete?.position"
+        @close="closeDeleteModal"
+        @confirm="confirmDelete"
+        ref="deleteModalRef"
+    />
 </AuthenticatedLayout>
 </template>
 
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-//import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal.vue';
+import DeleteConfirmationModal from '@/Components/DeleteConfirmationModal.vue';
 import { router } from '@inertiajs/vue3';
-import { ref, computed } from 'vue'; // ADD 'computed' import
+import { ref, computed } from 'vue';
 
 const route = window.route;
 
@@ -166,6 +176,11 @@ const props = defineProps({
 });
 
 const searchQuery = ref('');
+
+// Delete Modal State
+const showDeleteModal = ref(false);
+const employeeToDelete = ref(null);
+const deleteModalRef = ref(null);
 
 // Filters employees based on search query
 const filteredEmployees = computed(() => {
@@ -198,22 +213,38 @@ const viewEmployee = (id) => {
     alert(`View functionality for employee ID: ${id} is coming soon!`);
 };
 
-// Delete employee with confirmation
+// Delete employee with confirmation modal
 const deleteEmployee = (id) => {
-    if (confirm('Are you sure you want to delete this employee? This action cannot be undone.')) {
-        // Send delete request to backend
-        router.delete(route('admin.employees.destroy', id), {
-            onSuccess: () => {
-                // Employee list will automatically refresh via Inertia
-                console.log('Employee deleted successfully');
-            },
-            onError: (errors) => {
-                console.error('Failed to delete employee:', errors);
-                alert('Failed to delete employee. Please try again.');
-            }
-        });
+    // Find the employee to show details in modal
+    employeeToDelete.value = props.employees.find(emp => emp.id === id);
+    showDeleteModal.value = true;
+};
+
+// Close delete modal
+const closeDeleteModal = () => {
+    showDeleteModal.value = false;
+    employeeToDelete.value = null;
+    if (deleteModalRef.value) {
+        deleteModalRef.value.resetProcessing();
     }
 };
 
+// Confirm delete action
+const confirmDelete = () => {
+    if (!employeeToDelete.value) return;
 
+    router.delete(route('admin.employees.destroy', employeeToDelete.value.id), {
+        onSuccess: () => {
+            closeDeleteModal();
+            console.log('Employee deleted successfully');
+        },
+        onError: (errors) => {
+            console.error('Failed to delete employee:', errors);
+            alert('Failed to delete employee. Please try again.');
+            if (deleteModalRef.value) {
+                deleteModalRef.value.resetProcessing();
+            }
+        }
+    });
+};
 </script>
