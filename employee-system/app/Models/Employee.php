@@ -35,6 +35,11 @@ class Employee extends Authenticatable
         'work_phone',
         'password',
         'mocked_time',
+        'user_id',           // Added for user relationship
+        'position',          // Added for employee position
+        'department',        // Added for employee department
+        'status',            // Added for employee status (active/inactive)
+        'hire_date',         // Added for employee hire date
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -47,9 +52,9 @@ class Employee extends Authenticatable
         'mocked_time' => 'datetime',
     ];
 
-    public function addresses(): HasMany
+    public function address()
     {
-        return $this->hasMany(Address::class);
+        return $this->hasOne(Address::class, 'employee_id', 'id');
     }
 
     public function emergencyContacts(): HasMany

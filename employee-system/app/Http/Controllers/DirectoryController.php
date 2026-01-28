@@ -21,7 +21,7 @@ class DirectoryController extends Controller
                 'mobile_phone',
                 'work_phone',
             ])
-            ->with('addresses:id,employee_id,city,state_province,country');
+            ->with('address:id,employee_id,city,state_province,country');
 
         // Search by employee name
         if ($request->filled('search')) {
@@ -42,7 +42,8 @@ class DirectoryController extends Controller
         // Filter by location
         if ($request->filled('location')) {
             $location = $request->location;
-            $query->whereHas('addresses', function ($q) use ($location) {
+            // Filter by location (city, state, or country)
+            $query->whereHas('address', function ($q) use ($location) {
                 $q->where('city', 'like', "%{$location}%")
                     ->orWhere('state_province', 'like', "%{$location}%")
                     ->orWhere('country', 'like', "%{$location}%");
@@ -53,7 +54,8 @@ class DirectoryController extends Controller
             ->orderBy('last_name')
             ->get()
             ->map(function ($employee) {
-                $address = $employee->addresses->first();
+                // Use singular 'address' relationship
+                $address = $employee->address;
 
                 return [
                     'id' => $employee->id,

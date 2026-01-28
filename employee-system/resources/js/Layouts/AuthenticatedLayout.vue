@@ -51,6 +51,10 @@ const route = (name, params = {}) => {
         'my-info.password': '/my-info/password',
         'my-info.password.update': '/my-info/password',
         'admin.employees': '/admin/employees', // Employee Management (for Admin)
+        'admin.employees.create': '/admin/employees/create', // Create Employee
+        'admin.employees.edit': (id) => `/admin/employees/${id}/edit`, // Edit Employee
+        'admin.employees.update': (id) => `/admin/employees/${id}`, // Update Employee
+        'admin.employees.destroy': (id) => `/admin/employees/${id}`, // Delete Employee
         'leave-requests.index': '/leave-requests',
         'leave-requests.create': '/leave-requests/create',
         'leave-requests.store': '/leave-requests',

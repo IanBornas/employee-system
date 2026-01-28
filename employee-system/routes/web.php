@@ -144,6 +144,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/employees/create', [EmployeeManagementController::class, 'create'])->name('admin.employees.create');
         // Create new employee
         Route::post('/employees', [EmployeeManagementController::class, 'store'])->name('admin.employees.store');
+        // Show edit employee form
+        Route::get('/employees/{employee}/edit', [EmployeeManagementController::class, 'edit'])->name('admin.employees.edit');
         // Update employee
         Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
         // Delete employee

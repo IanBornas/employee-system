@@ -22,6 +22,9 @@ const route = (name, params = {}) => {
         'timesheets.admin': '/timesheets/admin',
         'attendance.index': '/attendance',
         'attendance.admin': '/attendance/admin',
+        'admin.employees': '/admin/employees',
+        'admin.employees.create': '/admin/employees/create',
+        'admin.emergency-contacts.index': '/admin/emergency-contacts',
         'logout': '/logout',
         'login': '/login',
         'register': '/register',
@@ -46,6 +49,12 @@ const route = (name, params = {}) => {
         if (name === 'timesheets.approve') return `/timesheets/${params}/approve`;
         if (name === 'timesheets.reject') return `/timesheets/${params}/reject`;
         if (name === 'attendance.employee') return `/attendance/employee/${params}`;
+        if (name === 'admin.employees.edit') return `/admin/employees/${params}/edit`;
+        if (name === 'admin.employees.update') return `/admin/employees/${params}`;
+        if (name === 'admin.employees.destroy') return `/admin/employees/${params}`;
+        if (name === 'admin.emergency-contacts.store') return `/admin/emergency-contacts`;
+        if (name === 'admin.emergency-contacts.update') return `/admin/emergency-contacts/${params}`;
+        if (name === 'admin.emergency-contacts.destroy') return `/admin/emergency-contacts/${params}`;
     }
     
     return routes[name] || `/${name.replace(/\./g, '/')}`;
