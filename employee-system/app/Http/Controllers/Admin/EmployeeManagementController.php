@@ -42,6 +42,7 @@ class EmployeeManagementController extends Controller
 
                 return [
                     'id' => $employee->id,
+                    'employee_id' => $employee->employee_id,
                     'name' => $fullName,
                     'email' => $employee->personal_email ?? 'N/A',
                     'position' => $employee->position ?? 'N/A',
@@ -109,6 +110,7 @@ class EmployeeManagementController extends Controller
     {
         // Validate the incoming data
         $validated = $request->validate([
+            'employee_id' => 'required|string|unique:employees,employee_id|max:50',
             'first_name' => 'required|string|max:255',
             'middle_name' => 'nullable|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -131,11 +133,13 @@ class EmployeeManagementController extends Controller
             'name' => $fullName,
             'email' => $validated['personal_email'],
             'password' => Hash::make($validated['password']),
+            'employee_id' => $validated['employee_id'],
             'is_admin' => false, // New employees are not admins by default
         ]);
 
         // Create the employee record
         $employee = Employee::create([
+            'employee_id' => $validated['employee_id'],
             'first_name' => $validated['first_name'],
             'middle_name' => $validated['middle_name'],
             'last_name' => $validated['last_name'],
@@ -178,6 +182,7 @@ class EmployeeManagementController extends Controller
         // Format employee data for the edit form
         $employeeData = [
             'id' => $employee->id,
+            'employee_id' => $employee->employee_id,
             'first_name' => $employee->first_name,
             'middle_name' => $employee->middle_name,
             'last_name' => $employee->last_name,
@@ -246,8 +251,8 @@ class EmployeeManagementController extends Controller
             $validated['last_name']
         );
 
-        // Update the user account (if exists)
-        $user = User::where('email', $employee->personal_email)->first();
+        // Update the user account (if exists) - using employee_id
+        $user = User::where('employee_id', $employee->employee_id)->first();
         if ($user) {
             $user->update([
                 'name' => $fullName,
@@ -310,8 +315,8 @@ class EmployeeManagementController extends Controller
         );
         $personalEmail = $employee->personal_email;
         
-        // Find and delete the associated user account
-        $user = User::where('email', $personalEmail)->first();
+        // Find and delete the associated user account - using employee_id
+        $user = User::where('employee_id', $employee->employee_id)->first();
         if ($user) {
             $user->delete();
         }

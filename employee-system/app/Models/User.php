@@ -16,15 +16,15 @@ class User extends Authenticatable
         return $this->hasMany(LeaveRequest::class);
     }
 
-    /** gets employee record based on email */
+    /** gets employee record based on employee_id */
     public function employee(): HasOne
     {
-        return $this->hasOne(Employee::class, 'personal_email', 'email');
+        return $this->hasOne(Employee::class, 'employee_id', 'employee_id');
     }
 
     use HasFactory, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'is_admin'];
+    protected $fillable = ['name', 'email', 'password', 'is_admin', 'employee_id'];
 
     protected $hidden = ['password', 'remember_token'];
 

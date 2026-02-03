@@ -18,6 +18,7 @@ class Employee extends Authenticatable
     protected $keyType = 'string';
 
     protected $fillable = [
+        'employee_id',       // Unique employee identifier
         'first_name',
         'middle_name',
         'last_name',
@@ -62,9 +63,9 @@ class Employee extends Authenticatable
         return $this->hasMany(EmergencyContact::class);
     }
 
-    /** gets user record based on email */
+    /** gets user record based on employee_id */
     public function user(): HasOne
     {
-        return $this->hasOne(User::class, 'email', 'personal_email');
+        return $this->hasOne(User::class, 'employee_id', 'employee_id');
     }
 }
