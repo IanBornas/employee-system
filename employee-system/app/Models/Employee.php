@@ -6,12 +6,15 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class Employee extends Authenticatable
 {
-    use HasFactory, HasUuids, Notifiable;
+    use HasFactory, HasUuids, Notifiable, SoftDeletes, LogsActivity;
 
     public $incrementing = false;
 
@@ -41,7 +44,10 @@ class Employee extends Authenticatable
         'department',        // Added for employee department
         'status',            // Added for employee status (active/inactive)
         'hire_date',         // Added for employee hire date
+        'termination_date',  // Added for employee termination
+        'termination_reason', // Added for termination reason
     ];
+
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -50,6 +56,8 @@ class Employee extends Authenticatable
         'is_2fa_enabled' => 'boolean',
         'date_of_birth' => 'date:Y-m-d',
         'license_expiry_date' => 'date:Y-m-d',
+        'hire_date' => 'date:Y-m-d',           // hire date
+        'termination_date' => 'date:Y-m-d',    // termination
         'mocked_time' => 'datetime',
     ];
 
@@ -68,4 +76,15 @@ class Employee extends Authenticatable
     {
         return $this->hasOne(User::class, 'employee_id', 'employee_id');
     }
+
+    //Activity Logs
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['employee_id', 'first_name', 'last_name', 'status', 'position', 'department'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs()
+            ->useLogName('employee');
+    }
+
 }

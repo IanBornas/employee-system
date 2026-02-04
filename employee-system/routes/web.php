@@ -148,6 +148,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/employees/{employee}/edit', [EmployeeManagementController::class, 'edit'])->name('admin.employees.edit');
         // Update employee
         Route::put('/employees/{employee}', [EmployeeManagementController::class, 'update'])->name('admin.employees.update');
+        // Terminate employee
+        Route::post('/employees/{employee}/terminate', [EmployeeManagementController::class, 'terminate'])->name('admin.employees.terminate');
         // Delete employee
         Route::delete('/employees/{employee}', [EmployeeManagementController::class, 'destroy'])->name('admin.employees.destroy');
     });

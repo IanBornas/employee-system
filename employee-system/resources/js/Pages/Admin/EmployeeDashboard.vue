@@ -84,18 +84,14 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span 
-                                    :class="employee.status === 'active' 
-                                        ? 'bg-green-100 text-green-800' 
-                                        : 'bg-gray-100 text-gray-800'"
+                                    :class="getStatusClasses(employee.status)"
                                     class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium"
                                 >
                                     <i 
-                                        :class="employee.status === 'active' 
-                                            ? 'text-green-500' 
-                                            : 'text-gray-500'"
+                                        :class="getStatusIconClass(employee.status)"
                                         class="fas fa-circle text-[6px] mr-1.5"
                                     ></i>
-                                    {{ employee.status === 'active' ? 'Active' : 'Inactive' }}
+                                    {{ getStatusLabel(employee.status) }}
                                 </span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm">
@@ -107,13 +103,7 @@
                                     >
                                         <i class="fas fa-edit"></i>
                                     </button>
-                                    <button 
-                                        @click="viewEmployee(employee.id)"
-                                        class="p-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors" 
-                                        title="View"
-                                    >
-                                        <i class="fas fa-eye"></i>
-                                    </button>
+
                                     <button 
                                         @click="deleteEmployee(employee.id)"
                                         class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors" 
@@ -202,16 +192,50 @@ const openCreateModal = () => {
     router.visit(route('admin.employees.create'));
 };
 
+// Status helper functions
+const getStatusClasses = (status) => {
+    switch (status) {
+        case 'active':
+            return 'bg-green-100 text-green-800';
+        case 'terminated':
+            return 'bg-red-100 text-red-800';
+        case 'inactive':
+        default:
+            return 'bg-gray-100 text-gray-800';
+    }
+};
+
+const getStatusIconClass = (status) => {
+    switch (status) {
+        case 'active':
+            return 'text-green-500';
+        case 'terminated':
+            return 'text-red-500';
+        case 'inactive':
+        default:
+            return 'text-gray-500';
+    }
+};
+
+const getStatusLabel = (status) => {
+    switch (status) {
+        case 'active':
+            return 'Active';
+        case 'terminated':
+            return 'Terminated';
+        case 'inactive':
+            return 'Inactive';
+        default:
+            return status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown';
+    }
+};
+
 // Edit employee - Navigate to edit page with employee ID
 const editEmployee = (id) => {
     router.visit(route('admin.employees.edit', id));
 };
 
-// View employee details
-const viewEmployee = (id) => {
-    // TODO: Implement view employee detail page
-    alert(`View functionality for employee ID: ${id} is coming soon!`);
-};
+
 
 // Delete employee with confirmation modal
 const deleteEmployee = (id) => {

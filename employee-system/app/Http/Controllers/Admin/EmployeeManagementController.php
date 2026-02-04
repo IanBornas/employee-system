@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreEmployeeRequest;
+use App\Http\Requests\UpdateEmployeeRequest;
 use App\Models\Employee;
 use App\Models\User;
 use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class EmployeeManagementController extends Controller
 {
@@ -84,83 +87,105 @@ class EmployeeManagementController extends Controller
      * CREATE Operation - Store a newly created employee in the database
      * 
      * This function handles the creation of a new employee record and their associated user account.
+     * Now uses StoreEmployeeRequest for validation and adds activity logging.
      * 
-     * Validation Rules:
-     * - first_name: Required, string, max 255 characters
-     * - middle_name: Optional, string, max 255 characters
-     * - last_name: Required, string, max 255 characters
-     * - personal_email: Required, valid email, unique in both users and employees tables
-     * - work_email: Optional, valid email format
-     * - password: Required, minimum 8 characters, must be confirmed
-     * - mobile_phone: Optional, string, max 20 characters
-     * - gender: Optional, must be either 'Male' or 'Female'
-     * 
-     * Process:
-     * 1. Validates all incoming form data
-     * 2. Creates a User account (for authentication purposes)
-     * 3. Creates an Employee record (for HR data)
-     * 4. Sets default status as 'active' and is_admin as false
-     * 5. Logs the creation for audit trail
-     * 6. Redirects back to employee list with success message
-     * 
-     * @param \Illuminate\Http\Request $request The HTTP request containing employee data
+     * @param StoreEmployeeRequest $request The validated HTTP request containing employee data
      * @return \Illuminate\Http\RedirectResponse Redirects to admin.employees route
      */
-    public function store(Request $request)
+    public function store(StoreEmployeeRequest $request)
     {
-        // Validate the incoming data
-        $validated = $request->validate([
-            'employee_id' => 'required|string|unique:employees,employee_id|max:50',
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'personal_email' => 'required|email|unique:users,email|unique:employees,personal_email',
-            'work_email' => 'nullable|email',
-            'password' => 'required|string|min:8|confirmed',
-            'mobile_phone' => 'nullable|string|max:20',
-            'gender' => 'nullable|in:Male,Female',
-        ]);
+        try {
+            DB::beginTransaction();
+            
+            // Get validated data
+            $validated = $request->validated();
 
-        // Create the full name for the user account
-        $fullName = trim(
-            $validated['first_name'] . ' ' . 
-            ($validated['middle_name'] ?? '') . ' ' . 
-            $validated['last_name']
-        );
+            // Create the full name for the user account
+            $fullName = trim(
+                $validated['first_name'] . ' ' . 
+                ($validated['middle_name'] ?? '') . ' ' . 
+                $validated['last_name']
+            );
 
-        // Create the user account first (for authentication)
-        $user = User::create([
-            'name' => $fullName,
-            'email' => $validated['personal_email'],
-            'password' => Hash::make($validated['password']),
-            'employee_id' => $validated['employee_id'],
-            'is_admin' => false, // New employees are not admins by default
-        ]);
+            // Create the user account first (for authentication)
+            $user = User::create([
+                'name' => $fullName,
+                'email' => $validated['personal_email'],
+                'password' => Hash::make($validated['password']),
+                'employee_id' => $validated['employee_id'],
+                'is_admin' => false, // New employees are not admins by default
+            ]);
 
-        // Create the employee record
-        $employee = Employee::create([
-            'employee_id' => $validated['employee_id'],
-            'first_name' => $validated['first_name'],
-            'middle_name' => $validated['middle_name'],
-            'last_name' => $validated['last_name'],
-            'personal_email' => $validated['personal_email'],
-            'work_email' => $validated['work_email'],
-            'mobile_phone' => $validated['mobile_phone'],
-            'gender' => $validated['gender'],
-            'password' => Hash::make($validated['password']), // Employee model also stores password
-            'status' => 'active', // New employees are active by default
-        ]);
+            // Create the employee record with all fields
+            $employee = Employee::create([
+                'employee_id' => $validated['employee_id'],
+                'first_name' => $validated['first_name'],
+                'middle_name' => $validated['middle_name'] ?? null,
+                'last_name' => $validated['last_name'],
+                'date_of_birth' => $validated['date_of_birth'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'marital_status' => $validated['marital_status'] ?? null,
+                'nationality_id' => $validated['nationality'] ?? null,
+                'drivers_license_number' => $validated['drivers_license_number'] ?? null,
+                'license_expiry_date' => $validated['license_expiry_date'] ?? null,
+                'personal_email' => $validated['personal_email'],
+                'work_email' => $validated['work_email'] ?? null,
+                'mobile_phone' => $validated['mobile_phone'] ?? null,
+                'home_phone' => $validated['home_phone'] ?? null,
+                'work_phone' => $validated['work_phone'] ?? null,
+                'password' => Hash::make($validated['password']),
+                'position' => $validated['position'] ?? null,
+                'department' => $validated['department'] ?? null,
+                'hire_date' => $validated['hire_date'],
+                'status' => $validated['status'] ?? 'active',
+            ]);
 
-        // Log the creation for debugging
-        Log::info('New employee created', [
-            'employee_id' => $employee->id,
-            'user_id' => $user->id,
-            'name' => $fullName
-        ]);
+            // Create address if any address fields are provided
+            $hasAddressData = !empty($validated['street_1']) || 
+                              !empty($validated['street_2']) || 
+                              !empty($validated['city']) || 
+                              !empty($validated['state_province']) || 
+                              !empty($validated['postal_code']) || 
+                              !empty($validated['country']);
 
-        // Redirect back to employee list with success message
-        return redirect()->route('admin.employees')
-            ->with('success', 'Employee created successfully!');
+            if ($hasAddressData) {
+                $employee->address()->create([
+                    'street_1' => $validated['street_1'] ?? null,
+                    'street_2' => $validated['street_2'] ?? null,
+                    'city' => $validated['city'] ?? null,
+                    'state_province' => $validated['state_province'] ?? null,
+                    'postal_code' => $validated['postal_code'] ?? null,
+                    'country' => $validated['country'] ?? null,
+                ]);
+            }
+
+            // Activity is automatically logged via LogsActivity trait
+            
+            DB::commit();
+
+            // Log the creation for debugging
+            Log::info('New employee created', [
+                'employee_id' => $employee->employee_id,
+                'user_id' => $user->id,
+                'name' => $fullName,
+                'created_by' => $request->user()->name ?? 'System'
+            ]);
+
+            // Redirect back to employee list with success message
+            return redirect()->route('admin.employees')
+                ->with('success', 'Employee created successfully!');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to create employee', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Failed to create employee: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -179,6 +204,9 @@ class EmployeeManagementController extends Controller
      */
     public function edit(Employee $employee)
     {
+        // Load address relationship
+        $employee->load('address');
+        
         // Format employee data for the edit form
         $employeeData = [
             'id' => $employee->id,
@@ -186,13 +214,34 @@ class EmployeeManagementController extends Controller
             'first_name' => $employee->first_name,
             'middle_name' => $employee->middle_name,
             'last_name' => $employee->last_name,
+            'date_of_birth' => $employee->date_of_birth ? $employee->date_of_birth->format('Y-m-d') : null,
+            'gender' => $employee->gender,
+            'marital_status' => $employee->marital_status,
+            'nationality' => $employee->nationality_id, // Maps to nationality in frontend
+            'drivers_license_number' => $employee->drivers_license_number,
+            'license_expiry_date' => $employee->license_expiry_date ? $employee->license_expiry_date->format('Y-m-d') : null,
+            'hire_date' => $employee->hire_date ? $employee->hire_date->format('Y-m-d') : null,
             'personal_email' => $employee->personal_email,
             'work_email' => $employee->work_email,
             'mobile_phone' => $employee->mobile_phone,
-            'gender' => $employee->gender,
+            'home_phone' => $employee->home_phone,
+            'work_phone' => $employee->work_phone,
             'position' => $employee->position,
             'department' => $employee->department,
             'status' => $employee->status ?? 'active',
+            'termination_date' => $employee->termination_date ? $employee->termination_date->format('Y-m-d') : null,
+            'termination_reason' => $employee->termination_reason,
+            // Address data
+            'address' => $employee->address ? [
+                'street_1' => $employee->address->street_1,
+                'street_2' => $employee->address->street_2,
+                'city' => $employee->address->city,
+                'state_province' => $employee->address->state_province,
+                'postal_code' => $employee->address->postal_code,
+                'country' => $employee->address->country,
+            ] : null,
+            // 2FA status
+            'enable_2fa' => $employee->user?->two_factor_enabled ?? false,
         ];
         
         return Inertia::render('Admin/EditEmployee', [
@@ -204,135 +253,249 @@ class EmployeeManagementController extends Controller
      * UPDATE Operation - Update an existing employee's information in the database
      * 
      * This function handles updating an employee's details along with their associated user account.
+     * Now uses UpdateEmployeeRequest for validation and adds activity logging.
      * 
-     * Validation Rules:
-     * - first_name: Required, string, max 255 characters
-     * - middle_name: Optional, string, max 255 characters
-     * - last_name: Required, string, max 255 characters
-     * - personal_email: Required, valid email, unique except for current employee
-     * - work_email: Optional, valid email format
-     * - mobile_phone: Optional, string, max 20 characters
-     * - gender: Optional, must be either 'Male' or 'Female'
-     * - position: Optional, string, max 255 characters
-     * - department: Optional, string, max 255 characters
-     * - status: Required, must be either 'active' or 'inactive'
-     * 
-     * Process:
-     * 1. Validates all incoming form data
-     * 2. Updates the associated User account (if exists) with new name and email
-     * 3. Updates the Employee record with all new information
-     * 4. Logs the update for audit trail
-     * 5. Redirects back to employee list with success message
-     * 
-     * @param \Illuminate\Http\Request $request The HTTP request containing updated employee data
+     * @param UpdateEmployeeRequest $request The validated HTTP request containing updated employee data
      * @param \App\Models\Employee $employee The employee to update (automatically injected)
      * @return \Illuminate\Http\RedirectResponse Redirects to admin.employees route
      */
-    public function update(Request $request, Employee $employee)
+    public function update(UpdateEmployeeRequest $request, Employee $employee)
     {
-        // Validate the incoming data
-        $validated = $request->validate([
-            'first_name' => 'required|string|max:255',
-            'middle_name' => 'nullable|string|max:255',
-            'last_name' => 'required|string|max:255',
-            'personal_email' => 'required|email|unique:employees,personal_email,' . $employee->id,
-            'work_email' => 'nullable|email',
-            'mobile_phone' => 'nullable|string|max:20',
-            'gender' => 'nullable|in:Male,Female',
-            'position' => 'nullable|string|max:255',
-            'department' => 'nullable|string|max:255',
-            'status' => 'required|in:active,inactive',
-        ]);
+        try {
+            DB::beginTransaction();
+            
+            // Get validated data
+            $validated = $request->validated();
 
-        // Update the full name for the user account
-        $fullName = trim(
-            $validated['first_name'] . ' ' . 
-            ($validated['middle_name'] ?? '') . ' ' . 
-            $validated['last_name']
-        );
+            // Update the full name for the user account
+            $fullName = trim(
+                $validated['first_name'] . ' ' . 
+                ($validated['middle_name'] ?? '') . ' ' . 
+                $validated['last_name']
+            );
 
-        // Update the user account (if exists) - using employee_id
-        $user = User::where('employee_id', $employee->employee_id)->first();
-        if ($user) {
-            $user->update([
-                'name' => $fullName,
-                'email' => $validated['personal_email'],
+            // Update the user account (if exists) - using employee_id
+            $user = User::where('employee_id', $employee->employee_id)->first();
+            if ($user) {
+                $userUpdateData = [
+                    'name' => $fullName,
+                    'email' => $validated['personal_email'],
+                ];
+                
+                // Update employee_id if changed
+                if (isset($validated['employee_id']) && $validated['employee_id'] !== $employee->employee_id) {
+                    $userUpdateData['employee_id'] = $validated['employee_id'];
+                }
+                
+                $user->update($userUpdateData);
+            }
+
+            // Update the employee record - activity will be logged automatically via LogsActivity trait
+            $employee->update([
+                'employee_id' => $validated['employee_id'] ?? $employee->employee_id,
+                'first_name' => $validated['first_name'],
+                'middle_name' => $validated['middle_name'] ?? null,
+                'last_name' => $validated['last_name'],
+                'date_of_birth' => $validated['date_of_birth'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'marital_status' => $validated['marital_status'] ?? null,
+                'nationality_id' => $validated['nationality'] ?? null,
+                'drivers_license_number' => $validated['drivers_license_number'] ?? null,
+                'license_expiry_date' => $validated['license_expiry_date'] ?? null,
+                'personal_email' => $validated['personal_email'],
+                'work_email' => $validated['work_email'] ?? null,
+                'mobile_phone' => $validated['mobile_phone'] ?? null,
+                'home_phone' => $validated['home_phone'] ?? null,
+                'work_phone' => $validated['work_phone'] ?? null,
+                'position' => $validated['position'] ?? null,
+                'department' => $validated['department'] ?? null,
+                'hire_date' => $validated['hire_date'] ?? null,
+                'status' => $validated['status'],
+                'termination_date' => $validated['termination_date'] ?? null,
+                'termination_reason' => $validated['termination_reason'] ?? null,
             ]);
+
+            // Update or create address if any address fields are provided
+            $hasAddressData = !empty($validated['street_1']) || 
+                              !empty($validated['street_2']) || 
+                              !empty($validated['city']) || 
+                              !empty($validated['state_province']) || 
+                              !empty($validated['postal_code']) || 
+                              !empty($validated['country']);
+
+            if ($hasAddressData) {
+                $employee->address()->updateOrCreate(
+                    ['employee_id' => $employee->id],
+                    [
+                        'street_1' => $validated['street_1'] ?? null,
+                        'street_2' => $validated['street_2'] ?? null,
+                        'city' => $validated['city'] ?? null,
+                        'state_province' => $validated['state_province'] ?? null,
+                        'postal_code' => $validated['postal_code'] ?? null,
+                        'country' => $validated['country'] ?? null,
+                    ]
+                );
+            }
+
+            DB::commit();
+
+            // Log the update for debugging
+            Log::info('Employee updated', [
+                'employee_id' => $employee->employee_id,
+                'name' => $fullName,
+                'updated_by' => $request->user()->name ?? 'System'
+            ]);
+
+            // Redirect back to employee list with success message
+            return redirect()->route('admin.employees')
+                ->with('success', 'Employee updated successfully!');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to update employee', [
+                'employee_id' => $employee->employee_id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return redirect()->back()
+                ->withInput()
+                ->with('error', 'Failed to update employee: ' . $e->getMessage());
         }
-
-        // Update the employee record
-        $employee->update([
-            'first_name' => $validated['first_name'],
-            'middle_name' => $validated['middle_name'],
-            'last_name' => $validated['last_name'],
-            'personal_email' => $validated['personal_email'],
-            'work_email' => $validated['work_email'],
-            'mobile_phone' => $validated['mobile_phone'],
-            'gender' => $validated['gender'],
-            'position' => $validated['position'] ?? null,
-            'department' => $validated['department'] ?? null,
-            'status' => $validated['status'],
-        ]);
-
-        // Log the update for debugging
-        Log::info('Employee updated', [
-            'employee_id' => $employee->id,
-            'name' => $fullName
-        ]);
-
-        // Redirect back to employee list with success message
-        return redirect()->route('admin.employees')
-            ->with('success', 'Employee updated successfully!');
     }
 
     /**
-     * DELETE Operation - Remove an employee from the database
+     * TERMINATE Operation - Terminate an employee
      * 
-     * This function permanently deletes an employee record and their associated user account.
-     * This is a destructive operation and should be used with caution.
+     * This function handles employee termination by updating their status,
+     * setting termination date and reason. Uses soft delete.
+     * 
+     * @param \Illuminate\Http\Request $request
+     * @param \App\Models\Employee $employee The employee to terminate
+     * @return \Illuminate\Http\RedirectResponse Redirects to admin.employees route
+     */
+    public function terminate(Request $request, Employee $employee)
+    {
+        $validated = $request->validate([
+            'termination_date' => 'required|date',
+            'termination_reason' => 'required|string|max:500',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            $employeeName = trim(
+                $employee->first_name . ' ' . 
+                ($employee->middle_name ?? '') . ' ' . 
+                $employee->last_name
+            );
+
+            // Update employee record with termination details
+            $employee->update([
+                'status' => 'terminated',
+                'termination_date' => $validated['termination_date'],
+                'termination_reason' => $validated['termination_reason'],
+            ]);
+
+            // Soft delete the employee (keeps record but marks as deleted)
+            $employee->delete();
+
+            // Optionally soft delete the associated user account
+            $user = User::where('employee_id', $employee->employee_id)->first();
+            if ($user) {
+                // You might want to keep user active or soft delete it too
+                // $user->delete(); // Uncomment if you want to soft delete user
+            }
+
+            DB::commit();
+
+            Log::info('Employee terminated', [
+                'employee_id' => $employee->employee_id,
+                'employee_name' => $employeeName,
+                'termination_date' => $validated['termination_date'],
+                'terminated_by' => $request->user()->name ?? 'System'
+            ]);
+
+            return redirect()->route('admin.employees')
+                ->with('success', 'Employee terminated successfully!');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to terminate employee', [
+                'employee_id' => $employee->employee_id,
+                'error' => $e->getMessage()
+            ]);
+            
+            return redirect()->back()
+                ->with('error', 'Failed to terminate employee: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * DELETE Operation - Soft delete an employee from the database
+     * 
+     * This function soft deletes an employee record, allowing for potential recovery.
+     * The record remains in the database but is marked as deleted.
      * 
      * Process:
-     * 1. Stores employee name and email for logging (before deletion)
-     * 2. Finds and deletes the associated User account (authentication record)
-     * 3. Deletes the Employee record (HR data)
-     * 4. Logs the deletion for audit trail
+     * 1. Stores employee name for logging
+     * 2. Soft deletes the Employee record (sets deleted_at timestamp)
+     * 3. Optionally soft deletes the associated User account
+     * 4. Logs the deletion with activity log
      * 5. Redirects back to employee list with success message
      * 
-     * Note: This operation cannot be undone. All employee data will be permanently removed.
-     * Related records (attendance, leave requests, etc.) should be handled by database
-     * cascade rules or handled separately before deletion.
+     * Note: Soft delete allows the record to be restored later if needed.
+     * Use withTrashed() to query soft deleted records.
      * 
      * @param \App\Models\Employee $employee The employee to delete (automatically injected)
      * @return \Illuminate\Http\RedirectResponse Redirects to admin.employees route
      */
     public function destroy(Employee $employee)
     {
-        // Store employee name for logging before deletion
-        $employeeName = trim(
-            $employee->first_name . ' ' . 
-            ($employee->middle_name ?? '') . ' ' . 
-            $employee->last_name
-        );
-        $personalEmail = $employee->personal_email;
-        
-        // Find and delete the associated user account - using employee_id
-        $user = User::where('employee_id', $employee->employee_id)->first();
-        if ($user) {
-            $user->delete();
+        try {
+            DB::beginTransaction();
+            
+            // Store employee name for logging before deletion
+            $employeeName = trim(
+                $employee->first_name . ' ' . 
+                ($employee->middle_name ?? '') . ' ' . 
+                $employee->last_name
+            );
+            $employeeId = $employee->employee_id;
+            
+            // Soft delete the employee record (sets deleted_at timestamp)
+            $employee->delete();
+            
+            // Optionally find and soft delete the associated user account
+            $user = User::where('employee_id', $employeeId)->first();
+            if ($user) {
+                // Uncomment if you want to soft delete user account as well
+                // $user->delete();
+            }
+            
+            DB::commit();
+            
+            // Log the deletion for debugging
+            Log::info('Employee soft deleted', [
+                'employee_id' => $employeeId,
+                'employee_name' => $employeeName,
+                'deleted_by' => 'Admin'
+            ]);
+            
+            // Return success response
+            return redirect()->route('admin.employees')
+                ->with('success', 'Employee deleted successfully!');
+                
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Failed to delete employee', [
+                'employee_id' => $employee->employee_id ?? 'unknown',
+                'error' => $e->getMessage()
+            ]);
+            
+            return redirect()->back()
+                ->with('error', 'Failed to delete employee: ' . $e->getMessage());
         }
-        
-        // Delete the employee record
-        $employee->delete();
-        
-        // Log the deletion for debugging
-        Log::info('Employee deleted', [
-            'employee_name' => $employeeName,
-            'email' => $personalEmail
-        ]);
-        
-        // Return success response (for AJAX/Inertia requests)
-        return redirect()->route('admin.employees')
-            ->with('success', 'Employee deleted successfully!');
     }
 
     /**
@@ -364,4 +527,6 @@ class EmployeeManagementController extends Controller
         $colors = ['blue', 'purple', 'green', 'red', 'yellow', 'indigo', 'pink', 'teal'];
         return $colors[array_rand($colors)];
     }
+
+
 }

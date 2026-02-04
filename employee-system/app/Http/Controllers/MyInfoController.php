@@ -22,8 +22,8 @@ class MyInfoController extends Controller
         $employee = \App\Models\Employee::where('personal_email', $user->email)->first();
 
         if ($employee) {
-            // Load addresses relationship
-            $employee->load('addresses');
+            // Load address relationship (singular)
+            $employee->load('address');
 
             return $employee->toArray();
         }
@@ -35,7 +35,7 @@ class MyInfoController extends Controller
             'last_name' => count(explode(' ', $user->name)) > 1 ? explode(' ', $user->name)[1] : '',
             'personal_email' => $user->email,
             'work_email' => $user->email,
-            'addresses' => [],
+            'address' => null,
         ]);
     }
 
@@ -169,8 +169,8 @@ class MyInfoController extends Controller
                 'work_phone' => $validated['work_phone'],
             ]);
 
-            // Update or create Address record
-            $address = $employee->addresses()->first();
+            // Update or create Address record (address is a HasOne relationship)
+            $address = $employee->address;
 
             if ($address) {
                 $address->update([
